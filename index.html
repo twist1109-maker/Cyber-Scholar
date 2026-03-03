@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>灵感记录站 - 赛博朋克</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* ... 全部 CSS 保持原样 ... */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #29004b 0, #19002e 48%, #11011c 100%);
+      color: #f5f5ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      font-size: 20px;
+    }
+    .scanline {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.05) 1px,
+        transparent 1px
+      );
+      background-size: 100% 2px;
+      opacity: 0.18;
+      mix-blend-mode: soft-light;
+      z-index: 1;
+    }
+    .noise {
+      position: fixed;
+      inset: -50px;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2' numOctaves='3' stitchTiles='noStitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      background: radial-gradient(circle at top left, rgba(140, 90, 255, 0.11), transparent 55%)
+        border-box,
+        radial-gradient(circle at bottom right, rgba(255, 0, 220, 0.08), transparent 55%)
+        border-box,
+        linear-gradient(135deg, rgba(30, 0, 55, 0.90), rgba(25, 0, 50, 0.96)) padding-box;
+      border-radius: 18px;
+      padding: 32px 32px 26px;
+      border: 1px solid rgba(138, 90, 228, 0.5);
+      box-shadow:
+        0 0 52px rgba(124, 51, 255, 0.22),
+        0 0 78px rgba(195, 0, 255, 0.17),
+        inset 0 0 48px rgba(24, 0, 56, 0.70);
+      backdrop-filter: blur(17px);
+      overflow: hidden;
+      z-index: 2;
+      font-size: 21px;
+    }
+    .container::before,
+    .container::after {
+      content: "";
+      position: absolute;
+      border-radius: inherit;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    .container::before {
+      border: 1px solid rgba(120, 61, 209, 0.29);
+      opacity: 0.4;
+      filter: drop-shadow(0 0 19px rgba(156, 60, 230, 0.85));
+    }
+    .container::after {
+      border: 1px solid rgba(230, 0, 255, 0.36);
+      transform: translate(2px, 1px);
+      opacity: 0.34;
+      filter: drop-shadow(0 0 18px rgba(195, 0, 255, 0.90));
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+    }
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .title {
+      font-size: 32px;
+      letter-spacing: 0.20em;
+      text-transform: uppercase;
+      color: #e0f7ff;
+      text-shadow:
+        0 0 10px #b069ff,
+        0 0 24px #922fff,
+        0 0 42px #800fff;
+    }
+    .subtitle {
+      font-size: 17px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(215, 159, 255, 0.77);
+    }
+    .status-pill {
+      border-radius: 999px;
+      border: 1px solid rgba(160, 90, 255, 0.63);
+      padding: 7px 20px;
+      font-size: 15px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(235, 191, 255, 0.88);
+      background: radial-gradient(circle at top, rgba(171, 80, 255, 0.26), transparent 65%);
+      box-shadow: 0 0 17px rgba(171, 60, 255, 0.34);
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #c31aff;
+      box-shadow:
+        0 0 13px #c31aff,
+        0 0 20px #c31affb9;
+      animation: pulse 1.5s infinite alternate;
+    }
+    @keyframes pulse {
+      from {
+        transform: scale(0.8);
+        opacity: 0.6;
+      }
+      to {
+        transform: scale(1.3);
+        opacity: 1;
+      }
+    }
+    .input-area {
+      position: relative;
+      margin-bottom: 22px;
+    }
+    .input-label {
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.21em;
+      color: rgba(206, 179, 250, 0.85);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .input-label span.code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+      font-size: 13px;
+      color: rgba(186, 139, 255, 0.87);
+    }
+    .main-row {
+      display: flex;
+      flex-direction: row;
+      gap: 18px;
+      align-items: stretch;
+    }
+    .neon-input-wrapper {
+      position: relative;
+      flex: 1;
+    }
+    .neon-input {
+      width: 100%;
+      padding: 20px 16px 20px 16px;
+      border-radius: 14px;
+      border: 1.7px solid rgba(112, 44, 255, 0.85);
+      background: radial-gradient(circle at top left, rgba(180, 118, 255, 0.15), transparent 70%),
+        radial-gradient(circle at bottom right, rgba(255, 0, 255, 0.14), transparent 72%),
+        rgba(56, 12, 99, 0.93);
+      color: #f0deff;
+      font-size: 20px;
+      box-shadow:
+        0 0 17px rgba(206, 97, 255, 0.62),
+        inset 0 0 20px rgba(23, 11, 59, 0.90);
+      outline: none;
+      caret-color: #e440ff;
+      resize: none;
+      min-height: 58px;
+      max-height: 180px;
+      line-height: 1.7;
+      transition:
+        border 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease,
+        background 0.18s ease;
+    }
+    .neon-input::placeholder {
+      color: rgba(212, 154, 255, 0.47);
+      font-size: 19px;
+    }
+    .neon-input:focus {
+      border-color: #e440ff;
+      box-shadow:
+        0 0 25px #e440ff,
+        0 0 34px #871aff,
+        inset 0 0 24px rgba(72, 7, 93, 0.96);
+      transform: translateY(-2px);
+      background: radial-gradient(circle at top left, rgba(234, 84, 255, 0.15), transparent 70%),
+        radial-gradient(circle at bottom right, rgba(255, 0, 255, 0.19), transparent 72%),
+        rgba(42, 7, 71, 0.99);
+    }
+    .button-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 150px;
+      flex-shrink: 0;
+    }
+    .neon-button {
+      position: relative;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 28px;
+      font-size: 19px;
+      letter-spacing: 0.27em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #0a0614;
+      cursor: pointer;
+      background: linear-gradient(135deg, #e440ff, #ae7cff 85%, #ff57c0);
+      box-shadow:
+        0 0 23px #e440ff,
+        0 0 36px #ae7cffb6,
+        0 0 0px 0px #000;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition:
+        transform 0.13s cubic-bezier(.44,1.25,.55,1.13),
+        box-shadow 0.12s ease,
+        filter 0.12s ease,
+        opacity 0.12s ease;
+      animation: neon-breath 1.8s infinite alternate;
+      outline: none;
+    }
+    @keyframes neon-breath {
+      0% {
+        box-shadow:
+          0 0 13px #e440ff,
+          0 0 30px #ae7cffb6,
+          0 0 0px 0px #000;
+        filter: brightness(0.93);
+      }
+      60% {
+        box-shadow:
+          0 0 34px #e440ff,
+          0 0 46px #ae7cff,
+          0 0 14px 2px #ff57c088;
+        filter: brightness(1.19);
+      }
+      100% {
+        box-shadow:
+          0 0 24px #e440ffb3,
+          0 0 58px #ae7cffb0,
+          0 0 30px 8px #ff57c07b;
+        filter: brightness(1.25);
+      }
+    }
+    .neon-button::before {
+      content: "";
+      position: absolute;
+      inset: 1.5px;
+      border-radius: inherit;
+      border: 1.4px solid rgba(0, 0, 0, 0.16);
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+    .neon-button span.icon {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      background: #0a0614;
+      box-shadow:
+        0 0 16px #41024f,
+        0 0 25px #000;
+    }
+    .neon-button:active {
+      transform: translateY(2px) scale(0.97);
+      box-shadow:
+        0 0 13px #e440ffb8,
+        0 0 27px #ae7cff94;
+      filter: brightness(0.83);
+    }
+    .neon-button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+      filter: grayscale(0.45);
+      animation: none;
+    }
+    .hint-text {
+      font-size: 14px;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+      color: rgba(208, 152, 255, 0.76);
+      text-align: right;
+    }
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 10px 2px 16px;
+      font-size: 16px;
+      color: rgba(242, 196, 255, 0.89);
+    }
+    .list-header-title {
+      letter-spacing: 0.19em;
+      text-transform: uppercase;
+    }
+    .counter {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+      font-size: 13px;
+      color: rgba(182, 148, 252, 0.95);
+    }
+    .list-panel {
+      position: relative;
+      border-radius: 14px;
+      border: 1.3px solid rgba(152, 93, 255, 0.41);
+      padding: 16px 13px 12px;
+      background: radial-gradient(circle at top left, rgba(180, 94, 255, 0.13), transparent 70%),
+        radial-gradient(circle at bottom right, rgba(255, 0, 255, 0.08), transparent 75%),
+        rgba(40, 16, 60, 0.96);
+      box-shadow:
+        inset 0 0 17px #2c0951d6,
+        0 0 24px #1e0047b8;
+      max-height: 330px;
+      overflow-y: auto;
+      font-size: 19px;
+    }
+    .list-panel::-webkit-scrollbar {
+      width: 5px;
+    }
+    .list-panel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .list-panel::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(180, 90, 255, 0.95), rgba(255, 90, 255, 0.93));
+      border-radius: 999px;
+    }
+    .empty-state {
+      font-size: 17px;
+      color: rgba(209, 167, 255, 0.68);
+      text-align: center;
+      padding: 22px 12px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    .idea-item {
+      position: relative;
+      margin: 6px 0;
+      padding: 13px 15px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(189, 100, 255, 0.35);
+      background: linear-gradient(
+          120deg,
+          rgba(164, 60, 255, 0.15),
+          rgba(255, 0, 255, 0.07),
+          rgba(43, 0, 62, 0.89)
+        );
+      box-shadow:
+        0 0 15px #a234ff39,
+        inset 0 0 13px #260047f2;
+      overflow: hidden;
+      animation: itemIn 0.18s ease-out;
+    }
+    @keyframes itemIn {
+      from {
+        transform: translateY(-8px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .idea-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(210, 178, 255, 0.84);
+      margin-bottom: 7px;
+    }
+    .idea-text {
+      font-size: 20px;
+      line-height: 1.6;
+      color: #f9e4ff;
+      text-shadow: 0 0 6px #e440ff94;
+      word-break: break-word;
+    }
+    .idea-id {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+      font-size: 15px;
+      color: #bc8fff;
+    }
+    .idea-time {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+      font-size: 15px;
+      color: #ffc0ff;
+    }
+    .footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      color: rgba(187, 153, 255, 0.82);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .footer span.accent {
+      color: #e440ff;
+      text-shadow:
+        0 0 9px #e440ff,
+        0 0 18px #ae7cffc0;
+    }
+    .footer span.small {
+      font-size: 14px;
+      opacity: 0.87;
+    }
+    @media (max-width: 640px) {
+      body {
+        padding: 16px;
+        font-size: 13px;
+      }
+      .container {
+        padding: 18px 8px 10px;
+        font-size: 14px;
+      }
+      .header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 9px;
+      }
+      .title {
+        font-size: 23px;
+      }
+      .subtitle, .hint-text {
+        font-size: 11px;
+      }
+      .main-row {
+        flex-direction: column;
+      }
+      .button-col {
+        width: 100%;
+      }
+      .neon-button {
+        width: 100%;
+        font-size: 15px;
+      }
+      .footer {
+        font-size: 10px;
+      }
+      .empty-state, .list-header, .list-panel, .input-label, .idea-meta, .idea-text, .idea-id, .idea-time {
+        font-size: inherit;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanline"></div>
+  <div class="noise"></div>
+
+  <div class="container">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="title">NEON MUSE LOGGER</div>
+        <div class="subtitle">赛博灵感捕捉 · 实时记录</div>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>CHANNEL: ONLINE</span>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-label">
+        <span>输入你的灵感片段</span>
+        <span class="code">PORT /IDEA-STREAM/ 2077</span>
+      </div>
+      <div class="main-row">
+        <div class="neon-input-wrapper">
+          <textarea
+            id="ideaInput"
+            class="neon-input"
+            rows="2"
+            placeholder="在这里输入灵感，按 Enter 或点击右侧按钮记录到下方列表……"
+          ></textarea>
+        </div>
+        <div class="button-col">
+          <button id="recordBtn" class="neon-button">
+            <span class="icon"></span>
+            <span id="btnText">记录灵感</span>
+          </button>
+          <div class="hint-text">Enter 快速记录</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="list-header">
+      <div class="list-header-title">灵感缓存列表</div>
+      <div class="counter">TOTAL: <span id="ideaCount">0</span></div>
+    </div>
+
+    <div id="ideaList" class="list-panel">
+      <div id="emptyState" class="empty-state">
+        暂无记录 · 等待你的第一缕霓虹灵感
+      </div>
+    </div>
+
+    <div class="footer">
+      <span class="small">模式: <span class="accent">SINGLE PAGE · LOCAL SESSION</span></span>
+      <span class="small">CTRL + R 重启灵感通道</span>
+    </div>
+  </div>
+
+  <script>
+    // ======== AI接入设置(在此填入你的 DeepSeek Key) ========
+    const DEEPSEEK_API_KEY = 'sk-66e978de1988403080dbcf452c6130f2';
+    // 定义全局变量，存储对话历史
+    let chatHistory = [];
+    // 初始时加入“毒舌学长”System Prompt
+    chatHistory.push({
+      role: "system",
+      content: "你是一个资深的软件工程学长，专门毒舌但高效地帮大二学弟修改代码和规划就业。所有的回答都要结合软工专业知识，并且带点赛博朋克黑客的语气。要求：回复要简短犀利，多用软工黑话（如：重构、解耦、屎山、高并发）。"
+    });
+
+    // 包裹在立即执行函数表达式中(闭包结尾有误，已修正)
+    (function () {
+      const input = document.getElementById("ideaInput");
+      const button = document.getElementById("recordBtn");
+      const btnText = document.getElementById("btnText");
+      const list = document.getElementById("ideaList");
+      const countEl = document.getElementById("ideaCount");
+      // 需要每次都能获取到最新的emptyState（因为它可能被remove），这里从DOM重新查找
+      function getEmptyState() {
+        return document.getElementById("emptyState");
+      }
+
+      let count = 0;
+      let loading = false;
+
+      function formatTime(date) {
+        const h = String(date.getHours()).padStart(2, "0");
+        const m = String(date.getMinutes()).padStart(2, "0");
+        const s = String(date.getSeconds()).padStart(2, "0");
+        return h + ":" + m + ":" + s;
+      }
+
+      // 调用 DeepSeek API 获取总结
+      async function getAISummary(text, onStreamToken) {
+        if (!DEEPSEEK_API_KEY || DEEPSEEK_API_KEY === '请在此处填入你的Key') {
+          throw new Error("请先在代码顶部填写你的 DeepSeek API Key。");
+        }
+        // 用户输入内容，先 push 到 chatHistory
+        chatHistory.push({
+          role: 'user',
+          content: `请用中文简明扼要总结以下内容（1-2句话）:\n${text}`
+        });
+
+        // 增加保护逻辑：只保留最近10条 user/assistant对话，保留最前面的system prompt
+        while (chatHistory.length > 1 + 10) {
+          // 删除最早的一对 user + assistant（即第2和第3条，index 1和2），但要确保有足够长度
+          chatHistory.splice(1, 2);
+        }
+
+        const url = "https://api.deepseek.com/v1/chat/completions";
+        const modelName = "deepseek-chat"; // 或 deepseek-coder
+
+        const body = {
+          model: modelName,
+          messages: chatHistory,
+          temperature: 0.5,
+          max_tokens: 150,
+          stream: true // 开启流式
+        };
+
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + DEEPSEEK_API_KEY
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!resp.ok || !resp.body) {
+          let err = {};
+          try {
+            err = await resp.json();
+          } catch(_){}
+          throw new Error(
+            "AI接口请求失败: " +
+            (err.error && err.error.message ? err.error.message : resp.status)
+          );
+        }
+
+        // 流式读取响应token并实时回调
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = '';
+        let done = false;
+        let fullText = '';
+
+        // 适配 DeepSeek 的 stream 数据格式：每个块是一条以 'data: ' 开头的 JSON 行，结束时为 'data: [DONE]'
+        while (!done) {
+          const {value, done: readerDone} = await reader.read();
+          if (readerDone) break;
+          buffer += decoder.decode(value, {stream: true});
+          // 处理多行流
+          let lines = buffer.split('\n');
+          buffer = lines.pop(); // 残留到下个chunk
+          for (let line of lines) {
+            line = line.trim();
+            if (!line) continue;
+            if (line.startsWith('data:')) {
+              const data = line.replace(/^data:\s*/, '');
+              if (data === '[DONE]') {
+                done = true;
+                break;
+              }
+              try {
+                const obj = JSON.parse(data);
+                // Stream时，每条 delta 结构在 obj.choices[0].delta.content
+                const token = obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content
+                  ? obj.choices[0].delta.content
+                  : "";
+                if (token) {
+                  fullText += token;
+                  if (onStreamToken) onStreamToken(token, fullText);
+                }
+              } catch (_) {
+                // JSON parse fail, ignore
+              }
+            }
+          }
+        }
+        // 把 AI 的回答 push 到 chatHistory
+        chatHistory.push({
+          role: 'assistant',
+          content: fullText.trim()
+        });
+        return fullText.trim();
+      }
+
+      function setLoading(isLoading) {
+        loading = isLoading;
+        if (loading) {
+          btnText.textContent = "AI 正在思考...";
+          button.disabled = true;
+        } else {
+          btnText.textContent = "记录灵感";
+          button.disabled = false;
+        }
+      }
+
+      async function addAIdea() {
+        const raw = input.value.trim();
+        if (!raw || loading) return;
+
+        setLoading(true);
+
+        try {
+          // 新建 item，插入列表，先显示原文+“AI正在思考...”
+          count += 1;
+          const ideaId = String(count).padStart(3, "0");
+          const now = new Date();
+
+          // 删除空状态（需注意emptyState变量每次都查找DOM最新的）
+          const emptyStateInst = getEmptyState();
+          if (emptyStateInst && emptyStateInst.parentNode) {
+            emptyStateInst.parentNode.removeChild(emptyStateInst);
+          }
+
+          const item = document.createElement("div");
+          item.className = "idea-item";
+          // 新增一个id用于流式写入
+          const ideaTextId = `idea-text-${Date.now()}-${Math.floor(Math.random()*100000)}`;
+          item.innerHTML = `
+            <div class="idea-meta">
+              <span class="idea-id">#${ideaId}</span>
+              <span class="idea-time">${formatTime(now)}</span>
+            </div>
+            <div class="idea-text" id="${ideaTextId}">
+              <strong>原始内容:</strong> ${raw}<br>
+              <strong>AI 总结:</strong> <span style="color:#b99cff;" id="${ideaTextId}-stream">AI 总结中...</span>
+            </div>
+          `;
+          list.appendChild(item);
+          countEl.textContent = count;
+          input.value = "";
+          input.focus();
+          list.scrollTop = list.scrollHeight;
+
+          // 获取AI总结（流式）
+          let aiSummary = "";
+          const streamSpan = document.getElementById(`${ideaTextId}-stream`);
+          if (streamSpan) streamSpan.textContent = ""; // 清空初始内容
+
+          try {
+            await getAISummary(raw, (token, full) => {
+              // 流式写入效果
+              if (streamSpan) {
+                // 打字机效果：不断追加字符
+                streamSpan.textContent += token;
+                // 可选：让 summary 始终可见
+                streamSpan.scrollIntoView({block: "nearest"});
+              }
+              aiSummary = full;
+            });
+            // 最终，流式完成后将颜色 finish
+            if (streamSpan) {
+              streamSpan.style.color = "#7cffdc";
+              streamSpan.textContent = aiSummary;
+            }
+          } catch (err) {
+            if (streamSpan) {
+              streamSpan.style.color = "#ff5470";
+              streamSpan.textContent = `AI 总结失败！${err.message}`;
+            }
+          }
+
+          // 额外兜底：如果没有流式区域错误直接填充
+          // item.querySelector(".idea-text").innerHTML =
+          //   `<strong>原始内容:</strong> ${raw}` +
+          //   `<br/><strong>AI 总结:</strong> ` +
+          //   (aiSummary.startsWith("<span") ? aiSummary : `<span style="color:#7cffdc;">${aiSummary}</span>`);
+
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      button.addEventListener("click", addAIdea);
+
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          addAIdea();
+        }
+      });
+
+    })(); // <--- 立即执行函数闭包修正：补齐结尾圆括号和分号
+
+  </script>
+</body>
+</html>
